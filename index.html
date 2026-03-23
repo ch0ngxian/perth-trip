@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perth Trip Itinerary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,800;1,9..144,400;1,9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Sand tones */
+      --sand-50: #faf8f5;
+      --sand-100: #f5f0e8;
+      --sand-200: #ebe3d5;
+      --sand-300: #ddd1bc;
+      --sand-400: #c9b89a;
+      --sand-500: #b5a07e;
+      --sand-600: #9a8463;
+      --sand-700: #7a6a50;
+      --sand-800: #5c5040;
+      --sand-900: #3d3529;
+
+      /* Ocean teal */
+      --ocean-400: #2dd4bf;
+      --ocean-500: #14b8a6;
+      --ocean-600: #0d9488;
+      --ocean-700: #0f766e;
+      --ocean-800: #115e59;
+      --ocean-900: #134e4a;
+
+      /* Accent colors */
+      --coral: #f0736e;
+      --eucalyptus: #6db08a;
+      --gold: #d4a843;
+      --gold-light: rgba(212, 168, 67, 0.15);
+
+      /* Ink */
+      --ink-900: #2d1f14;
+      --ink-800: #3d2e20;
+      --ink-700: #524130;
+      --ink-600: #6b5744;
+      --ink-500: #87735e;
+      --ink-400: #a39180;
+      --ink-300: #bfb0a0;
+
+      /* Glass */
+      --glass-warm: rgba(250, 248, 245, 0.88);
+
+      /* Fonts */
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: var(--font-body);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      background: var(--sand-100);
+    }
+
+    /* Grain overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px 256px;
+    }
+
+    /* Warm wash over map edge */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 799;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(212, 168, 67, 0.06) 0%, transparent 40%, transparent 60%, rgba(212, 168, 67, 0.04) 100%);
+    }
+
+    #map { flex: 1; height: 100vh; z-index: 1; }
+
+    /* Keyframes */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInFromLeft {
+      from { opacity: 0; transform: translateX(-12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes panelContentIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Side Panel */
+    #panel {
+      width: 50vw;
+      height: 100vh;
+      background: var(--sand-50);
+      color: var(--ink-800);
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      position: fixed;
+      right: 0;
+      top: 0;
+      z-index: 1000;
+      box-shadow: -8px 0 40px rgba(45, 31, 20, 0.12);
+    }
+    #panel.open { transform: translateX(0); }
+    #panel-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(45, 31, 20, 0.1);
+      color: var(--ink-600);
+      font-size: 24px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: all 0.2s;
+    }
+    #panel-close:hover { background: rgba(255,255,255,0.9); color: var(--ink-900); }
+
+    #panel-image-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+    #panel-gallery {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    #panel-gallery::-webkit-scrollbar { display: none; }
+    #panel-gallery img {
+      height: 400px;
+      object-fit: cover;
+      display: block;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+    #panel-gallery.single img {
+      width: 100%;
+    }
+    #panel-gallery.multi img {
+      width: 75%;
+      border-right: 3px solid #fff;
+    }
+    #panel-image-wrap::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 80px;
+      background: linear-gradient(to top, var(--sand-50), transparent);
+      pointer-events: none;
+      z-index: 3;
+    }
+    #panel-day-overlay {
+      position: absolute;
+      bottom: 16px;
+      left: 20px;
+      z-index: 5;
+      padding: 6px 14px;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #fff;
+      border-radius: 2px;
+    }
+    #panel-gallery-dots {
+      position: absolute;
+      bottom: 18px;
+      right: 20px;
+      z-index: 5;
+      display: flex;
+      gap: 6px;
+    }
+    .gallery-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.8);
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+    .gallery-dot.active {
+      background: #fff;
+    }
+
+    #panel-body { padding: 20px 24px 32px; }
+
+    .panel-section {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .panel-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #panel-name {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ink-900);
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+    #panel-type {
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--ink-400);
+      margin-bottom: 20px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .panel-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .meta-card {
+      background: var(--sand-100);
+      border: 1px solid var(--sand-200);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .meta-label {
+      font-size: 10px;
+      color: var(--ink-400);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .meta-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-800);
+    }
+
+    .panel-rating { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; }
+    .stars { color: var(--gold); font-size: 14px; }
+    .review-count { font-size: 13px; color: var(--ink-400); }
+
+    #panel-notes {
+      background: var(--sand-100);
+      border-left: 3px solid var(--ocean-600);
+      padding: 16px 18px;
+      border-radius: 0 8px 8px 0;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--ink-700);
+      margin-bottom: 20px;
+    }
+
+    #panel-address {
+      font-size: 13px;
+      color: var(--ink-500);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .panel-links { display: flex; flex-direction: column; gap: 8px; }
+    .panel-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: transparent;
+      border: 1.5px solid var(--ocean-600);
+      border-radius: 8px;
+      color: var(--ocean-700);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.25s ease;
+    }
+    .panel-link:hover {
+      background: var(--ocean-600);
+      color: #fff;
+      border-color: var(--ocean-600);
+    }
+    .panel-link:hover svg { stroke: #fff; }
+    .panel-link svg { flex-shrink: 0; stroke: var(--ocean-700); transition: stroke 0.25s ease; }
+
+    /* Day Legend */
+    #legend {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 800;
+      background: var(--glass-warm);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 4px 24px rgba(45, 31, 20, 0.08);
+      border: 1px solid rgba(212, 168, 67, 0.2);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-700);
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 20px;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      position: relative;
+      border-bottom: 2px solid transparent;
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+    .legend-item.animated {
+      opacity: 1;
+      transform: translateX(0);
+      transition: opacity 0.35s ease, transform 0.35s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .legend-item:hover { background: rgba(45, 31, 20, 0.06); }
+    .legend-item.active {
+      border-bottom-color: currentColor;
+    }
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Trip Header */
+    #header {
+      position: absolute;
+      bottom: 40px;
+      left: 16px;
+      z-index: 800;
+      background: var(--glass-warm);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 50px;
+      padding: 14px 32px;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(45, 31, 20, 0.08);
+      border: 1px solid rgba(212, 168, 67, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      opacity: 0;
+      animation: fadeSlideUp 0.6s ease 0.2s forwards;
+    }
+    .header-icon {
+      display: flex;
+      align-items: center;
+      color: var(--gold);
+    }
+    #header h1 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      font-style: italic;
+      color: var(--ink-900);
+      line-height: 1.2;
+    }
+    #header p {
+      font-family: var(--font-body);
+      font-size: 12px;
+      color: var(--ink-400);
+      margin-top: 1px;
+      font-weight: 500;
+    }
+
+    /* Scrollbar */
+    #panel::-webkit-scrollbar { width: 6px; }
+    #panel::-webkit-scrollbar-track { background: var(--sand-100); }
+    #panel::-webkit-scrollbar-thumb { background: var(--sand-300); border-radius: 3px; }
+    #panel::-webkit-scrollbar-thumb:hover { background: var(--sand-400); }
+
+    /* Panel navigation */
+    #panel-nav-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
+      gap: 4px;
+    }
+    .panel-nav-icon {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(45, 31, 20, 0.1);
+      border-radius: 8px;
+      color: var(--ink-600);
+      cursor: pointer;
+      transition: all 0.2s;
+      padding: 0;
+    }
+    .panel-nav-icon:hover {
+      background: rgba(255,255,255,0.9);
+      color: var(--ink-900);
+    }
+    .panel-nav-icon:disabled {
+      opacity: 0.3;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* Timeline toggle button */
+    #timeline-toggle {
+      position: absolute;
+      bottom: 40px;
+      right: 16px;
+      z-index: 800;
+      background: var(--glass-warm);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(212, 168, 67, 0.2);
+      border-radius: 50px;
+      padding: 10px 20px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-800);
+      cursor: pointer;
+      box-shadow: 0 4px 24px rgba(45, 31, 20, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    #timeline-toggle:hover { background: var(--sand-200); }
+    #timeline-toggle svg { flex-shrink: 0; }
+
+    /* Timeline panel */
+    #timeline {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 420px;
+      height: 100vh;
+      background: var(--sand-50);
+      z-index: 1100;
+      transform: translateX(-100%);
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow-y: auto;
+      box-shadow: 8px 0 40px rgba(45, 31, 20, 0.12);
+    }
+    #timeline.open { transform: translateX(0); }
+
+    #timeline-header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--sand-50);
+      padding: 24px 24px 16px;
+      border-bottom: 1px solid var(--sand-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #timeline-header h2 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--ink-900);
+    }
+    #timeline-header p {
+      font-size: 12px;
+      color: var(--ink-400);
+      margin-top: 2px;
+    }
+    #timeline-close {
+      background: var(--sand-100);
+      border: 1px solid var(--sand-200);
+      color: var(--ink-600);
+      font-size: 20px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    #timeline-close:hover { background: var(--sand-200); color: var(--ink-900); }
+
+    #timeline-body { padding: 16px 24px 32px; }
+
+    .tl-day {
+      margin-bottom: 28px;
+    }
+    .tl-day-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 6px 8px 8px;
+      border-bottom: 2px solid var(--sand-200);
+      border-radius: 8px 8px 0 0;
+      transition: background 0.2s;
+    }
+    .tl-day-header:hover { background: var(--sand-100); }
+    .tl-day-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tl-day-label {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--ink-900);
+    }
+    .tl-day-desc {
+      font-size: 12px;
+      color: var(--ink-400);
+      margin-left: auto;
+      font-weight: 500;
+    }
+
+    .tl-stop {
+      display: flex;
+      gap: 12px;
+      padding: 8px 10px;
+      margin-left: 5px;
+      border-left: 2px solid var(--sand-200);
+      cursor: pointer;
+      border-radius: 0 8px 8px 0;
+      transition: background 0.2s;
+      position: relative;
+    }
+    .tl-stop:hover { background: var(--sand-100); }
+    .tl-stop:last-child { border-left-color: transparent; }
+
+    .tl-stop-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid;
+      background: var(--sand-50);
+      flex-shrink: 0;
+      margin-top: 4px;
+      margin-left: -7px;
+    }
+    .tl-stop-content { flex: 1; min-width: 0; }
+    .tl-stop-time {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-400);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .tl-stop-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink-900);
+      margin-top: 1px;
+      line-height: 1.3;
+    }
+    .tl-stop-type {
+      font-size: 11px;
+      color: var(--ink-400);
+      margin-top: 1px;
+    }
+    .tl-stop-duration {
+      font-size: 11px;
+      color: var(--ink-400);
+      white-space: nowrap;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .tl-stay {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      margin: -8px 0 16px;
+      background: var(--gold-light);
+      border: 1px solid rgba(212, 168, 67, 0.25);
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-700);
+    }
+    .tl-stay svg { flex-shrink: 0; color: var(--gold); }
+
+    .tl-backlog-header {
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-400);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+      margin-top: 8px;
+    }
+
+    /* Timeline scrollbar */
+    #timeline::-webkit-scrollbar { width: 6px; }
+    #timeline::-webkit-scrollbar-track { background: var(--sand-100); }
+    #timeline::-webkit-scrollbar-thumb { background: var(--sand-300); border-radius: 3px; }
+
+    @media (max-width: 640px) {
+      #timeline { width: 100vw; }
+      #timeline-toggle { bottom: 90px; right: 12px; padding: 8px 14px; font-size: 12px; }
+    }
+
+    /* Route tooltip */
+    .route-tooltip {
+      position: fixed;
+      z-index: 9000;
+      background: var(--glass-warm);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--sand-200);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--ink-800);
+      line-height: 1.5;
+      box-shadow: 0 4px 16px rgba(45, 31, 20, 0.12);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .route-tooltip strong {
+      color: var(--ink-900);
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      #panel { width: 100vw; }
+      #panel-image, #panel-gallery img { height: 280px; }
+      #panel-name { font-size: 22px; }
+      #header { padding: 10px 20px; }
+      #header h1 { font-size: 15px; }
+      #legend {
+        left: 12px;
+        right: 12px;
+        max-width: none;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #legend::-webkit-scrollbar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="legend"></div>
+
+<div id="header">
+  <span class="header-icon">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 000 20 14.5 14.5 0 000-20"/><path d="M2 12h20"/></svg>
+  </span>
+  <div>
+    <h1>Perth Road Trip</h1>
+    <p>Apr 29 – May 6, 2026 · 25 stops across 8 days</p>
+  </div>
+  <span class="header-icon">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2-4 6-8 10-8s8 4 10 8"/><path d="M2 12c2 4 6 8 10 8s8-4 10-8"/></svg>
+  </span>
+</div>
+
+<button id="timeline-toggle">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+  Timeline
+</button>
+
+<div id="timeline">
+  <div id="timeline-header">
+    <div>
+      <h2>Trip Timeline</h2>
+      <p>Apr 29 – May 6, 2026</p>
+    </div>
+    <button id="timeline-close">&times;</button>
+  </div>
+  <div id="timeline-body"></div>
+</div>
+
+<div id="panel">
+  <div id="panel-nav-top">
+    <button class="panel-nav-icon" id="panel-prev" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button class="panel-nav-icon" id="panel-next" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+  <button id="panel-close">&times;</button>
+  <div id="panel-image-wrap">
+    <div id="panel-gallery"></div>
+    <div id="panel-day-overlay"></div>
+    <div id="panel-gallery-dots"></div>
+  </div>
+  <div id="panel-body">
+    <div class="panel-section" id="section-title">
+      <h2 id="panel-name"></h2>
+      <div id="panel-type"></div>
+    </div>
+    <div class="panel-section" id="section-meta">
+      <div class="panel-meta" id="panel-meta"></div>
+    </div>
+    <div class="panel-section" id="section-rating">
+      <div class="panel-rating" id="panel-rating"></div>
+    </div>
+    <div class="panel-section" id="section-notes">
+      <div id="panel-notes"></div>
+    </div>
+    <div class="panel-section" id="section-address">
+      <div id="panel-address"></div>
+    </div>
+    <div class="panel-section" id="section-links">
+      <div class="panel-links" id="panel-links"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const locations = [
+  // D1: Arrive at T1, pickup car, go around Perth City
+  {
+    id: 0, name: "Perth Airport T1", lat: -31.9385, lng: 115.9672,
+    address: "Terminal 1, Perth Airport WA 6105", type: "Airport",
+    rating: 3.9, reviews: 5412, hours: "Open 24 hours",
+    website: "https://www.perthairport.com.au/",
+    day: 1, arrival_time: "3:00 PM", duration_minutes: 60,
+    notes: "Arrival at Perth Airport Terminal 1. Pick up rental car and head to first stop.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/e/eb/Perth_Intl_front_side_on_2015.jpg"
+    ]
+  },
+  {
+    id: 2, name: "Kings Park and Botanic Garden", lat: -31.9609106, lng: 115.8321929,
+    address: "Fraser Ave, Perth WA 6005", type: "Nature / Park",
+    rating: 4.8, reviews: 27869, hours: "Open 24 hours",
+    phone: "+61 8 9480 3600", website: "https://www.bgpa.wa.gov.au/kings-park",
+    day: 1, arrival_time: "4:30 PM", duration_minutes: 90,
+    notes: "400-hectare park with CBD & Swan River views. Federation Walkway, native flora, free entry.",
+    images: [
+      "https://lp-cms-production.imgix.net/2019-06/908d703e64934843755ddd056ff224c7-kings-park-botanic-garden.jpg?w=1200&auto=format",
+      "https://www.rydges.com/accommodation/perth-wa/perth-kings-square/wp-content/uploads/sites/157/2022/06/shutterstock_442291438-scaled.jpeg",
+      "https://www.bgpa.wa.gov.au/sites/default/files/styles/card_image_x_large_1000x666_/public/2023-02/lycopod-island-may-drive-parkland-jason-thomas.jpg?itok=9j6JHQNm",
+      "https://www.aholeinmyshoe.com/wp-content/uploads/2024/06/KingsPark006.jpg"
+    ]
+  },
+  {
+    id: 17, name: "Elizabeth Quay", lat: -31.9580, lng: 115.8581,
+    address: "Elizabeth Quay, Perth WA 6000", type: "Waterfront / Landmark",
+    rating: 4.5, reviews: 12430, hours: "Open 24 hours",
+    website: "https://www.elizabethquay.com.au/",
+    day: 1, arrival_time: "6:30 PM", duration_minutes: 60,
+    notes: "Stunning waterfront precinct on the Swan River. Spanda sculpture, island playground, riverside bars and restaurants.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Elizabeth_Quay_June_2018_b.jpg/960px-Elizabeth_Quay_June_2018_b.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Elizabeth_Quay_February_2016_%28cropped%29.jpg/960px-Elizabeth_Quay_February_2016_%28cropped%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Elizabeth_Quay_February_2016_Spanda.JPG/960px-Elizabeth_Quay_February_2016_Spanda.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/AUS_Perth%2C_Central_Business_District%2C_Elizabeth_Quay_007.jpg/960px-AUS_Perth%2C_Central_Business_District%2C_Elizabeth_Quay_007.jpg"
+    ]
+  },
+  {
+    id: 3, name: "Perth City", lat: -31.9514294, lng: 115.8617055,
+    address: "Perth WA 6000", type: "City",
+    day: 1, arrival_time: "7:30 PM", duration_minutes: 120,
+    notes: "Yagan Square, Murray Street Mall. Dinner in Northbridge.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Perth_skyline_from_Kings_Park.jpg/960px-Perth_skyline_from_Kings_Park.jpg"
+    ]
+  },
+  // D2: Mandurah Boat Hire, Bunbury Farmers Market, reach Busselton
+  {
+    id: 18, name: "Mandurah Boat Hire", lat: -32.5290, lng: 115.7220,
+    address: "20A Ormsby Terrace, Mandurah WA 6210", type: "Boat Hire / Activity",
+    rating: 4.7, reviews: 850, hours: "9:00 AM – 5:00 PM daily",
+    phone: "+61 8 9535 5877", website: "https://mandurahboathire.com.au/",
+    day: 2, arrival_time: "9:00 AM", duration_minutes: 120,
+    notes: "Self-skippered boat hire — no license needed. Scenic cruises, fishing boats, and luxury pontoons. Watch dolphins in the canals! From $85/hr.",
+    images: [
+      "https://mandurahboathire.com.au/sites/default/files/inline-images/office-aerial.jpg"
+    ]
+  },
+  {
+    id: 12, name: "Bunbury Farmers Market", lat: -33.3364535, lng: 115.6804340,
+    address: "2 Vittoria Rd, Glen Iris WA 6230", type: "Market / Grocery",
+    rating: 4.7, reviews: 9196, hours: "Mon–Fri 7:30AM–6:30PM, Sat–Sun varies",
+    phone: "+61 8 9724 2999", website: "http://www.bunburyfarmersmarket.com.au/",
+    day: 2, arrival_time: "12:00 PM", duration_minutes: 60,
+    notes: "Huge fresh market. Local produce, meats, cheeses, legendary pies. Great for road trip snacks.",
+    images: [
+      "https://bunburyfarmersmarket.com.au/wp-content/uploads/2024/08/bunbury-farmers-market-feature-wall-1-1024x683.webp",
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/07/f7/8b/22/bunbury-farmers-market.jpg?w=1200&h=-1&s=1",
+      "https://bunburyfarmersmarket.com.au/wp-content/uploads/2024/09/Bunbury-Blade-Wall.webp"
+    ]
+  },
+  {
+    id: 25, name: "Swings & Roundabouts", lat: -33.6648, lng: 115.0098,
+    address: "2807 Caves Rd, Yallingup WA 6282", type: "Winery / Restaurant",
+    rating: 4.4, reviews: 1850, hours: "Daily 10AM–5PM (closed Wed)",
+    phone: "+61 8 9756 6640", website: "https://swings.com.au/",
+    day: 2, arrival_time: "3:00 PM", duration_minutes: 60,
+    notes: "Wine tastings and wood-fired pizza on Caves Road. Relaxed vibes, great for families. Try the flagship wines.",
+    images: [
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1c/d0/c4/a6/swings-roundabouts.jpg?w=1200&h=-1&s=1"
+    ]
+  },
+  // D3: Busselton area — Breakfast, Jetty, Canal Rocks, Injidup, Beerfarm
+  {
+    id: 22, name: "The Good Egg", lat: -33.6553, lng: 115.3489,
+    address: "4/38-44 Albert St, Busselton WA 6280", type: "Café / Breakfast",
+    rating: 4.5, reviews: 620, hours: "Mon–Fri 6:30AM–3:30PM, Sat–Sun 7AM–3PM",
+    phone: "+61 8 9788 6057", website: "https://thegoodeggcafe.com.au/",
+    day: 3, arrival_time: "7:30 AM", duration_minutes: 60,
+    notes: "Popular Busselton brunch spot. Great coffee, eggs, and wholesome breakfast bowls. Get there early!",
+    images: [
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/5a/a5/9e/photo0jpg.jpg?w=1200&h=-1&s=1"
+    ]
+  },
+  {
+    id: 13, name: "Busselton Jetty", lat: -33.6445312, lng: 115.3450351,
+    address: "17 Foreshore Parade, Busselton WA 6280", type: "Jetty / Attraction",
+    rating: 4.6, reviews: 15726, hours: "7:30 AM – 6:15 PM daily",
+    phone: "+61 8 9754 0900", website: "http://www.busseltonjetty.com.au/",
+    day: 3, arrival_time: "9:00 AM", duration_minutes: 150,
+    notes: "1.8 km jetty into Geographe Bay. Red train ride, Underwater Observatory. Book tickets in advance.",
+    images: [
+      "https://media.margaretriver.com/wp-content/uploads/2020/09/653218-56-web-1.jpeg?tr=w-1500,h-1000",
+      "https://busseltonjetty.com.au/wp-content/uploads/2023/10/DJI_0895-scaled.jpg",
+      "https://live-production.wcms.abc-cdn.net.au/0804d0224c6b752faf1e18a0f7e15438?impolicy=wcms_crop_resize&cropH=1689&cropW=3000&xPos=0&yPos=291&width=862&height=485"
+    ]
+  },
+  {
+    id: 14, name: "Canal Rocks", lat: -33.670172, lng: 114.9951226,
+    address: "Canal Rocks Rd, Yallingup WA 6280", type: "Nature / Coastal",
+    rating: 4.8, reviews: 3060, hours: "Open 24 hours",
+    phone: "+61 8 9752 5800", website: "https://exploreparks.dbca.wa.gov.au/site/canal-rocks",
+    day: 3, arrival_time: "12:30 PM", duration_minutes: 60,
+    notes: "Dramatic granite formations with surging ocean channels. Timber boardwalk. Free entry & parking.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Sunset_at_Canal_Rocks%2C_Western_Australia%2C_February_2021_01.jpg/960px-Sunset_at_Canal_Rocks%2C_Western_Australia%2C_February_2021_01.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Canal_Rocks%2C_Western_Australia%2C_October_2023_01.jpg/960px-Canal_Rocks%2C_Western_Australia%2C_October_2023_01.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Canal_Rocks_Aerial_Panorama.jpg/960px-Canal_Rocks_Aerial_Panorama.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Canal_Rocks_Walkway_from_above.jpg/960px-Canal_Rocks_Walkway_from_above.jpg"
+    ]
+  },
+  {
+    id: 15, name: "Injidup Natural Spa", lat: -33.6801755, lng: 114.9922823,
+    address: "Cape to Cape Track, Yallingup WA 6282", type: "Nature / Rock Pool",
+    rating: 4.7, reviews: 1223, hours: "Open 24 hours",
+    day: 3, arrival_time: "2:00 PM", duration_minutes: 60,
+    notes: "Natural rock pool spa where waves crash through. Wear grippy shoes, bring spare clothes!",
+    images: [
+      "https://annabelclaireblog.files.wordpress.com/2015/12/15934532_10210346775918614_1349436441_n.jpg?resize=780%2C578",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Yallingup_gnangarra_20.JPG/960px-Yallingup_gnangarra_20.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Yallingup_gnangarra_21.JPG/960px-Yallingup_gnangarra_21.JPG",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/2016_Margaret_River_Australia._Yallingup_beach.jpg/960px-2016_Margaret_River_Australia._Yallingup_beach.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Yallingup_%2823547627802%29.jpg/960px-Yallingup_%2823547627802%29.jpg"
+    ]
+  },
+  {
+    id: 24, name: "Vasse Felix", lat: -33.8044, lng: 115.0206,
+    address: "Cnr Caves Rd & Tom Cullity Dr, Cowaramup WA 6284", type: "Winery / Restaurant",
+    rating: 4.6, reviews: 3200, hours: "Daily 10:00 AM – 5:00 PM",
+    phone: "+61 8 9756 5000", website: "https://www.vassefelix.com.au/",
+    day: 3, arrival_time: "3:15 PM", duration_minutes: 90,
+    notes: "Margaret River's founding winery (est. 1967). Cellar door tastings, award-winning restaurant, art gallery. Book lunch in advance.",
+    images: [
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/17/f4/a2/3e/photo1jpg.jpg?w=1200&h=-1&s=1"
+    ]
+  },
+  {
+    id: 16, name: "Beerfarm", lat: -33.7862484, lng: 115.1489140,
+    address: "177 Gale Rd, Metricup WA 6280", type: "Brewery / Restaurant",
+    rating: 4.5, reviews: 991, hours: "Mon–Thu 11AM–5PM, Fri 11AM–9PM, Sat–Sun varies",
+    phone: "+61 8 9755 7177", website: "http://www.beerfarm.com.au/",
+    day: 3, arrival_time: "4:00 PM", duration_minutes: 90,
+    notes: "Craft brewery on a working farm. Tasting paddles, wood-fired pizzas, burgers. Kid-friendly outdoor space.",
+    images: [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR47cSpfuQkHEZSjzvjDrt8eBN5hw0Hl2i5Fw&s",
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/17/1d/75/96/photo0jpg.jpg?w=1200&h=-1&s=1"
+    ]
+  },
+  // D4: Margaret River Bakery, Fremantle Markets, Portorosa
+  {
+    id: 23, name: "Margaret River Bakery", lat: -33.9536, lng: 115.0753,
+    address: "89 Bussell Hwy, Margaret River WA 6285", type: "Bakery / Café",
+    rating: 4.5, reviews: 1250, hours: "Mon–Fri 7AM–2PM, Sat 7AM–2PM, Sun 8AM–1PM",
+    phone: "+61 8 9757 2755", website: "https://www.margsbakery.com/",
+    day: 4, arrival_time: "8:00 AM", duration_minutes: 60,
+    notes: "Legendary local bakery. Famous pies, sourdough bread, pastries. Grab breakfast before heading north.",
+    images: [
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/0e/3c/8a/1c/photo0jpg.jpg?w=1200&h=-1&s=1"
+    ]
+  },
+  {
+    id: 8, name: "Fremantle Markets", lat: -32.0562643, lng: 115.7488507,
+    address: "South Terrace & Henderson St, Fremantle WA 6160", type: "Market",
+    rating: 4.4, reviews: 17159, hours: "Fri–Sun 9:00 AM – 6:00 PM",
+    phone: "+61 8 9335 2515", website: "http://www.fremantlemarkets.com.au/",
+    day: 4, arrival_time: "9:30 AM", duration_minutes: 90,
+    notes: "Historic 1897 market. Fresh produce, street food, crafts, live music. Open Fri–Sun only!",
+    images: [
+      "https://res.cloudinary.com/simpleview/image/upload/v1699995214/clients/perthrto/freo_9_1473e8d6-775d-46d6-953b-2c861593d161.jpg",
+      "https://media.timeout.com/images/106317392/image.jpg",
+      "https://image-tc.galaxy.tf/wijpeg-dys5gge4cqk9xhxhxb9zx4q1q/fremantle-market_standard.jpg?crop=56%2C0%2C889%2C667"
+    ]
+  },
+  {
+    id: 9, name: "Portorosa", lat: -32.055458, lng: 115.7466345,
+    address: "85 Market St, Fremantle WA 6160", type: "Italian Restaurant",
+    rating: 4.3, reviews: 921, hours: "Fri–Sat 11:30AM–10PM, Sun 11:30AM–8:30PM",
+    phone: "+61 8 9430 6126", website: "https://www.portorosa.com.au/fremantle/",
+    day: 4, arrival_time: "12:00 PM", duration_minutes: 75,
+    notes: "Authentic Sicilian restaurant. Famous wood-fired pizza and incredible pasta.",
+    images: [
+      "https://media-cdn.tripadvisor.com/media/photo-s/0a/8e/ba/39/portorosa-by-night.jpg"
+    ]
+  },
+  // D5: Lancelin Sand Dunes, Caversham Wildlife Park
+  {
+    id: 4, name: "Lancelin Sand Dunes", lat: -31.0020631, lng: 115.3307129,
+    address: "Beacon Rd, Lancelin WA 6044", type: "Nature / Adventure",
+    rating: 4.6, reviews: 2619, hours: "8:00 AM – 7:00 PM daily",
+    website: "https://www.lancelin.com.au/",
+    day: 5, arrival_time: "8:30 AM", duration_minutes: 120,
+    notes: "Massive white sand dunes. Rent sandboard ($10). Bring water and face cover for wind-blown sand.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Lancelin_Sand_Dunes_2.jpg/960px-Lancelin_Sand_Dunes_2.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Lancelin_Sand_Dunes.jpg/960px-Lancelin_Sand_Dunes.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Lancelin_Sand_Dunes_from_lookout.jpg/960px-Lancelin_Sand_Dunes_from_lookout.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Lancelin_Sanddunes.jpg/960px-Lancelin_Sanddunes.jpg"
+    ]
+  },
+  {
+    id: 6, name: "Caversham Wildlife Park", lat: -31.8337556, lng: 115.9506314,
+    address: "Whiteman Park, Whiteman Drive East, Whiteman WA 6068", type: "Wildlife / Zoo",
+    rating: 4.6, reviews: 9051, hours: "9:00 AM – 4:30 PM daily",
+    phone: "+61 8 9248 1984", website: "https://www.cavershamwildlife.com.au/",
+    day: 5, arrival_time: "2:00 PM", duration_minutes: 120,
+    notes: "Feed kangaroos, hold koalas, meet wombats. Perfect with baby! Last entry ~3:30 PM.",
+    images: [
+      "https://s-light.tiket.photos/t/01E25EBZS3W0FY9GTG6C42E1SE/rsfit19201280gsm/events/2020/11/24/20d6e822-0c65-45d4-91db-a547801c76d3-1606233798944-4bc3895f6b68848be6abea2f394f2c54.jpg",
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/19/20/eb/11/photo0jpg.jpg?w=1200&h=-1&s=1",
+      "https://media-cdn.tripadvisor.com/media/attractions-splice-spp-674x446/07/80/24/e1.jpg"
+    ]
+  },
+  {
+    id: 26, name: "Ribs & Burgers", lat: -31.9490, lng: 115.8603,
+    address: "Shop 24, 140 William St, Perth WA 6000", type: "Restaurant / Burgers",
+    rating: 4.3, reviews: 1520, hours: "Daily 11AM–9:30PM, Fri–Sat till 10PM",
+    phone: "+61 8 9226 5990", website: "https://ribsandburgers.com/au/locations/wa/william-street/",
+    day: 5, arrival_time: "6:00 PM", duration_minutes: 75,
+    notes: "Slow-cooked ribs and gourmet burgers. Casual dining on William Street in the CBD.",
+    images: [
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1a/b5/c3/a6/photo0jpg.jpg?w=1200&h=-1&s=1"
+    ]
+  },
+  // D6: Rottnest Island, Perth City
+  {
+    id: 7, name: "Rottnest Island", lat: -31.9965027, lng: 115.5398997,
+    address: "Rottnest Island WA 6161", type: "Island / Wildlife",
+    rating: 4.7,
+    hours: "Ferries run daily from Fremantle",
+    day: 6, arrival_time: "9:00 AM", duration_minutes: 420,
+    notes: "Car-free island. Book ferry in advance from Fremantle. Rent bikes, snorkel The Basin, quokka selfies.",
+    images: [
+      "https://www.pelago.com/img/products/AU-Australia/rottnest-island-day-return-ferry/1217-0404_rottnest-island-day-return-ferry-australia-pelago6.jpg",
+      "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/07/9e/3d/b3/rottnest-island-salt.jpg?w=1200&h=-1&s=1",
+      "https://prod-stratweb-gdaygroup.imgix.net/getmedia/30e8952a-9727-4cab-afb8-ea20f053e916/discovery-parks-rottnest-island-header-image-lighthouse-aerial-view.jpg?auto=format&fit=crop&w=915&ar=16%3A9"
+    ]
+  },
+  {
+    id: 19, name: "Perth City", lat: -31.9514294, lng: 115.8617055,
+    address: "Perth WA 6000", type: "City",
+    day: 6, arrival_time: "5:00 PM", duration_minutes: 180,
+    notes: "Evening back in Perth after Rottnest. Dinner and chill.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Perth_skyline_from_Kings_Park.jpg/960px-Perth_skyline_from_Kings_Park.jpg"
+    ]
+  },
+  // D7: Hyde Park, chill at Perth City
+  {
+    id: 10, name: "Hyde Park", lat: -31.9380731, lng: 115.8623969,
+    address: "Vincent St & William St, Perth WA 6000", type: "Park / Lake",
+    rating: 4.7, reviews: 4703, hours: "Open 24 hours",
+    phone: "+61 8 9273 6000", website: "https://www.vincent.wa.gov.au/parks-and-facilities/item/hyde-park",
+    day: 7, arrival_time: "10:00 AM", duration_minutes: 60,
+    notes: "Tranquil inner-city park with lakes, ducks, and towering trees. Great for family sunset stroll.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/HydeParkPerth01adj_gobeirne.jpg/960px-HydeParkPerth01adj_gobeirne.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/AUS_Perth%2C_Vincent%2C_Hyde_Park_001.jpg/960px-AUS_Perth%2C_Vincent%2C_Hyde_Park_001.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/AUS_Perth%2C_Vincent%2C_Hyde_Park_002.jpg/960px-AUS_Perth%2C_Vincent%2C_Hyde_Park_002.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/AUS_Perth%2C_Vincent%2C_Hyde_Park_004.jpg/960px-AUS_Perth%2C_Vincent%2C_Hyde_Park_004.jpg"
+    ]
+  },
+  // D8: Morning Perth City, afternoon to Airport
+  {
+    id: 20, name: "Perth City", lat: -31.9514294, lng: 115.8617055,
+    address: "Perth WA 6000", type: "City",
+    day: 8, arrival_time: "9:00 AM", duration_minutes: 180,
+    notes: "Last morning in Perth. Final shopping, brunch, and soak it all in.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Perth_skyline_from_Kings_Park.jpg/960px-Perth_skyline_from_Kings_Park.jpg"
+    ]
+  },
+  {
+    id: 21, name: "Perth Airport T1", lat: -31.9385, lng: 115.9672,
+    address: "Terminal 1, Perth Airport WA 6105", type: "Airport",
+    rating: 3.9, reviews: 5412, hours: "Open 24 hours",
+    website: "https://www.perthairport.com.au/",
+    day: 8, arrival_time: "2:00 PM", duration_minutes: 60,
+    notes: "Return rental car and head to the airport. Safe travels home!",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/e/eb/Perth_Intl_front_side_on_2015.jpg"
+    ]
+  },
+];
+
+const backlog = [
+  {
+    id: 1, name: "Blue Boat House", lat: -31.9735186, lng: 115.8265684,
+    address: "1 Kings Park Ave, Crawley WA 6009", type: "Landmark",
+    rating: 4.4, reviews: 3385, hours: "Open 24 hours",
+    day: 'backlog', duration_minutes: 30,
+    notes: "Perth's most photographed landmark. Quick stop for golden-hour photos. Can get a queue.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Blue_Boat_House_2016-09-04.jpg/960px-Blue_Boat_House_2016-09-04.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Blue_Boat_House_-_Timothy_Subroto.jpg/960px-Blue_Boat_House_-_Timothy_Subroto.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/The_Blue_Boat_House_%28Unsplash%29.jpg/960px-The_Blue_Boat_House_%28Unsplash%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/4/4d/CrawleyEdgeBoatshed.jpg"
+    ]
+  },
+  {
+    id: 11, name: "Dolphin Quay", lat: -32.5238823, lng: 115.7176973,
+    address: "4 Zephyr Mews, Mandurah WA 6210", type: "Marina / Dining",
+    rating: 4.5, reviews: 1280, hours: "9:00 AM – 5:00 PM daily",
+    phone: "+61 8 6324 3200", website: "http://dolphinquay.com.au/",
+    day: 'backlog', duration_minutes: 120,
+    notes: "Wild dolphins and stingrays in the marina! Seafood restaurants, boardwalk cafés. ~1 hr from Perth.",
+    images: [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRyioLZeeH-ua7dUpyYjsZ_-zak-bYU5yXpaw&s"
+    ]
+  },
+];
+
+const dayColors = {
+  1: "#c2604a",  // terracotta
+  2: "#d4a843",  // golden sand
+  3: "#0d9488",  // ocean teal
+  4: "#6db08a",  // eucalyptus
+  5: "#5b9bd5",  // sky blue
+  6: "#c06b8a",  // bougainvillea pink
+  7: "#a78bfa",  // lavender
+  8: "#e09f5a",  // amber
+  backlog: "#9e9e9e",  // grey
+};
+
+const dayLabels = {
+  1: "Day 1 \u00b7 Apr 29",
+  2: "Day 2 \u00b7 Apr 30",
+  3: "Day 3 \u00b7 May 1",
+  4: "Day 4 \u00b7 May 2",
+  5: "Day 5 \u00b7 May 3",
+  6: "Day 6 \u00b7 May 4",
+  7: "Day 7 \u00b7 May 5",
+  8: "Day 8 \u00b7 May 6",
+  backlog: "Backlog",
+};
+
+// Combine all locations for panel navigation
+const allLocations = [...locations, ...backlog];
+
+// Group locations by day
+const dayGroups = {};
+allLocations.forEach(loc => {
+  if (!dayGroups[loc.day]) dayGroups[loc.day] = [];
+  dayGroups[loc.day].push(loc);
+});
+
+// Build legend
+const legendEl = document.getElementById('legend');
+
+// "All Days" item
+const allItem = document.createElement('div');
+allItem.className = 'legend-item';
+allItem.dataset.day = 'all';
+allItem.innerHTML = `<span class="legend-dot" style="background: linear-gradient(135deg, ${Object.values(dayColors).join(', ')});"></span>All Days`;
+legendEl.appendChild(allItem);
+
+Object.keys(dayGroups).forEach(day => {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  item.dataset.day = day;
+  item.innerHTML = `<span class="legend-dot" style="background:${dayColors[day]}"></span>${dayLabels[day]}`;
+  legendEl.appendChild(item);
+});
+
+// Stagger legend animation
+document.querySelectorAll('.legend-item').forEach((item, i) => {
+  setTimeout(() => item.classList.add('animated'), 100 + i * 80);
+});
+
+// Timeline logic
+const timeline = document.getElementById('timeline');
+const timelineBody = document.getElementById('timeline-body');
+document.getElementById('timeline-toggle').addEventListener('click', () => timeline.classList.add('open'));
+document.getElementById('timeline-close').addEventListener('click', () => timeline.classList.remove('open'));
+
+const dayDescriptions = {
+  1: 'Arrive & Explore Perth',
+  2: 'South to Busselton',
+  3: 'Busselton & Southwest Coast',
+  4: 'Margaret River & Fremantle',
+  5: 'Lancelin & Wildlife',
+  6: 'Rottnest Island',
+  7: 'Chill Day',
+  8: 'Departure',
+  backlog: 'Maybe next time',
+};
+
+function buildTimeline() {
+  timelineBody.innerHTML = '';
+  const orderedDays = Object.keys(dayGroups).filter(d => d !== 'backlog');
+  const hasBacklog = dayGroups['backlog'] && dayGroups['backlog'].length > 0;
+
+  const stays = {
+    1: { label: 'Stay 1 — Perth', nights: 'D1–D2' },
+    2: { label: 'Stay 2 — Busselton / Margaret River', nights: 'D2–D4' },
+    4: { label: 'Stay 3 — Perth', nights: 'D4–D8' },
+  };
+
+  orderedDays.forEach(day => {
+    // Insert stay badge before the relevant day
+    if (stays[day]) {
+      const stayEl = document.createElement('div');
+      stayEl.className = 'tl-stay';
+      stayEl.innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>${stays[day].nights}: ${stays[day].label}</span>
+      `;
+      timelineBody.appendChild(stayEl);
+    }
+    const locs = dayGroups[day];
+    const color = dayColors[day];
+
+    const dayEl = document.createElement('div');
+    dayEl.className = 'tl-day';
+
+    const durationStr = (mins) => {
+      if (mins >= 60) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m ? `${h}h ${m}m` : `${h}h`;
+      }
+      return `${mins}m`;
+    };
+
+    const header = document.createElement('div');
+    header.className = 'tl-day-header';
+    header.style.cursor = 'pointer';
+    header.innerHTML = `
+      <span class="tl-day-dot" style="background:${color}"></span>
+      <span class="tl-day-label">${dayLabels[day]}</span>
+      <span class="tl-day-desc">${dayDescriptions[day] || ''}</span>
+    `;
+    header.addEventListener('click', () => {
+      if (window._map) {
+        const dayBounds = new google.maps.LatLngBounds();
+        locs.forEach(l => dayBounds.extend({ lat: l.lat, lng: l.lng }));
+        window._map.fitBounds(dayBounds, 80);
+        if (typeof highlightDay === 'function') highlightDay(day);
+        // Also update legend active state
+        document.querySelectorAll('.legend-item').forEach(el => {
+          el.classList.remove('active');
+          el.style.background = '';
+          el.style.borderBottomColor = 'transparent';
+          if (el.dataset.day === String(day)) {
+            el.classList.add('active');
+            el.style.background = color + '18';
+            el.style.borderBottomColor = color;
+          }
+        });
+      }
+    });
+    dayEl.appendChild(header);
+
+    locs.forEach(loc => {
+      const stop = document.createElement('div');
+      stop.className = 'tl-stop';
+      stop.innerHTML = `
+        <span class="tl-stop-dot" style="border-color:${color}"></span>
+        <div class="tl-stop-content">
+          <div class="tl-stop-time">${loc.arrival_time || ''}</div>
+          <div class="tl-stop-name">${loc.name}</div>
+          <div class="tl-stop-type">${loc.type || ''}</div>
+        </div>
+        <div class="tl-stop-duration">${loc.duration_minutes ? durationStr(loc.duration_minutes) : ''}</div>
+      `;
+      stop.addEventListener('click', () => {
+        openPanel(loc);
+        if (window._map) {
+          panToLocation(loc);
+        }
+        timeline.classList.remove('open');
+      });
+      dayEl.appendChild(stop);
+    });
+
+    timelineBody.appendChild(dayEl);
+  });
+
+  // Backlog section
+  if (hasBacklog) {
+    const backlogHeader = document.createElement('div');
+    backlogHeader.className = 'tl-backlog-header';
+    backlogHeader.textContent = 'Backlog';
+    timelineBody.appendChild(backlogHeader);
+
+    const backlogDay = document.createElement('div');
+    backlogDay.className = 'tl-day';
+    dayGroups['backlog'].forEach(loc => {
+      const stop = document.createElement('div');
+      stop.className = 'tl-stop';
+      stop.style.borderLeftColor = 'var(--sand-200)';
+      stop.innerHTML = `
+        <span class="tl-stop-dot" style="border-color:#9e9e9e"></span>
+        <div class="tl-stop-content">
+          <div class="tl-stop-name">${loc.name}</div>
+          <div class="tl-stop-type">${loc.type || ''}</div>
+        </div>
+      `;
+      stop.addEventListener('click', () => {
+        openPanel(loc);
+        if (window._map) {
+          panToLocation(loc);
+        }
+        timeline.classList.remove('open');
+      });
+      backlogDay.appendChild(stop);
+    });
+    timelineBody.appendChild(backlogDay);
+  }
+}
+buildTimeline();
+
+// Panel logic
+const panel = document.getElementById('panel');
+document.getElementById('panel-close').addEventListener('click', () => panel.classList.remove('open'));
+
+function triggerPanelStagger() {
+  const sections = panel.querySelectorAll('.panel-section');
+  sections.forEach(s => s.classList.remove('visible'));
+  // Force reflow
+  void panel.offsetHeight;
+  sections.forEach((s, i) => {
+    setTimeout(() => s.classList.add('visible'), 60 + i * 60);
+  });
+}
+
+let currentLocIndex = 0;
+
+function openPanel(loc) {
+  currentLocIndex = allLocations.findIndex(l => l.id === loc.id);
+  updateNavButtons();
+  const imgs = loc.images || (loc.image ? [loc.image] : []);
+  const gallery = document.getElementById('panel-gallery');
+  const dotsEl = document.getElementById('panel-gallery-dots');
+  gallery.innerHTML = '';
+  dotsEl.innerHTML = '';
+  document.getElementById('panel-image-wrap').style.display = imgs.length ? 'block' : 'none';
+  gallery.className = imgs.length > 1 ? 'multi' : 'single';
+  gallery.id = 'panel-gallery';
+
+  imgs.forEach((src, i) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = loc.name;
+    gallery.appendChild(img);
+
+    if (imgs.length > 1) {
+      const dot = document.createElement('span');
+      dot.className = 'gallery-dot' + (i === 0 ? ' active' : '');
+      dot.addEventListener('click', () => {
+        gallery.scrollTo({ left: gallery.clientWidth * i, behavior: 'smooth' });
+      });
+      dotsEl.appendChild(dot);
+    }
+  });
+
+  // Update dots on scroll
+  if (imgs.length > 1) {
+    gallery.onscroll = () => {
+      const idx = Math.round(gallery.scrollLeft / gallery.clientWidth);
+      dotsEl.querySelectorAll('.gallery-dot').forEach((d, i) => {
+        d.classList.toggle('active', i === idx);
+      });
+    };
+  }
+
+  gallery.scrollTo({ left: 0 });
+
+  const overlay = document.getElementById('panel-day-overlay');
+  overlay.textContent = dayLabels[loc.day];
+  overlay.style.background = dayColors[loc.day];
+
+  document.getElementById('panel-name').textContent = loc.name;
+  document.getElementById('panel-type').textContent = loc.type || '';
+
+  const metaEl = document.getElementById('panel-meta');
+  metaEl.innerHTML = '';
+  const metaItems = [
+    { label: 'Arrive', value: loc.arrival_time },
+    { label: 'Duration', value: loc.duration_minutes >= 60 ? `${Math.floor(loc.duration_minutes/60)}h ${loc.duration_minutes%60 ? loc.duration_minutes%60 + 'm' : ''}` : `${loc.duration_minutes}m` },
+    { label: 'Hours', value: loc.hours || '\u2014' },
+  ];
+  if (loc.phone) metaItems.push({ label: 'Phone', value: loc.phone });
+  metaItems.forEach(m => {
+    metaEl.innerHTML += `<div class="meta-card"><div class="meta-label">${m.label}</div><div class="meta-value">${m.value}</div></div>`;
+  });
+
+  const ratingEl = document.getElementById('panel-rating');
+  if (loc.rating) {
+    const fullStars = Math.floor(loc.rating);
+    const halfStar = loc.rating % 1 >= 0.3 ? 1 : 0;
+    const emptyStars = 5 - fullStars - halfStar;
+    ratingEl.innerHTML = `<span class="stars">${'&#9733;'.repeat(fullStars)}${halfStar ? '&#9734;' : ''}${'&#9734;'.repeat(emptyStars)}</span>
+      <span style="font-weight:600;color:var(--ink-900)">${loc.rating}</span>
+      <span class="review-count">(${loc.reviews ? loc.reviews.toLocaleString() + ' reviews' : ''})</span>`;
+    document.getElementById('section-rating').style.display = 'block';
+  } else {
+    document.getElementById('section-rating').style.display = 'none';
+  }
+
+  document.getElementById('panel-notes').textContent = loc.notes || '';
+  document.getElementById('panel-address').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-2px;margin-right:4px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${loc.address}`;
+
+  const linksEl = document.getElementById('panel-links');
+  linksEl.innerHTML = '';
+  if (loc.website) {
+    linksEl.innerHTML += `<a class="panel-link" href="${loc.website}" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+      Official Website</a>`;
+  }
+  linksEl.innerHTML += `<a class="panel-link" href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" rel="noopener">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    Open in Google Maps</a>`;
+  if (loc.phone) {
+    linksEl.innerHTML += `<a class="panel-link" href="tel:${loc.phone}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+      ${loc.phone}</a>`;
+  }
+
+  panel.classList.add('open');
+  panel.scrollTo({ top: 0 });
+  triggerPanelStagger();
+}
+
+function updateNavButtons() {
+  document.getElementById('panel-prev').disabled = currentLocIndex <= 0;
+  document.getElementById('panel-next').disabled = currentLocIndex >= allLocations.length - 1;
+}
+
+function panToLocation(loc) {
+  if (!window._map) return;
+  const map = window._map;
+  map.setZoom(14);
+  map.panTo({ lat: loc.lat, lng: loc.lng });
+  // After pan, offset so marker sits in the center of the visible left half
+  // Panel is 50vw on the right, so shift map center right by 25% of map width in pixels
+  setTimeout(() => {
+    map.panBy(window.innerWidth * 0.25, 0);
+  }, 50);
+}
+
+document.getElementById('panel-prev').addEventListener('click', () => {
+  if (currentLocIndex > 0) {
+    const loc = allLocations[currentLocIndex - 1];
+    openPanel(loc);
+    panToLocation(loc);
+  }
+});
+document.getElementById('panel-next').addEventListener('click', () => {
+  if (currentLocIndex < allLocations.length - 1) {
+    const loc = allLocations[currentLocIndex + 1];
+    openPanel(loc);
+    panToLocation(loc);
+  }
+});
+
+// Google Maps init
+function initMap() {
+  window._map = null;
+  const map = new google.maps.Map(document.getElementById('map'), {
+    center: { lat: -32.2, lng: 115.5 },
+    zoom: 8,
+    mapId: 'DEMO_MAP_ID',
+    disableDefaultUI: false,
+    zoomControl: true,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+  });
+
+  const bounds = new google.maps.LatLngBounds();
+
+  // Track markers and routes per day for highlighting
+  const dayMarkers = {};  // day -> [{marker, el, loc}]
+  const dayRoutes = {};   // day -> [Polyline]
+  let activeFilterDay = null;
+
+  // Create markers with AdvancedMarkerElement
+  allLocations.forEach(loc => {
+    const pos = { lat: loc.lat, lng: loc.lng };
+    bounds.extend(pos);
+    const isBacklog = loc.day === 'backlog';
+
+    // Build custom marker element
+    const el = document.createElement('div');
+    el.style.cssText = `
+      display: flex; align-items: center; gap: 6px; height: 28px;
+      border-radius: 14px; color: #fff; font-weight: 700;
+      box-shadow: 0 3px 12px rgba(45, 31, 20, ${isBacklog ? '0.12' : '0.25'}); border: 2px solid rgba(255,255,255,${isBacklog ? '0.6' : '0.85'});
+      cursor: pointer; padding: 0 10px 0 0; white-space: nowrap;
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, ${dayColors[loc.day]}, ${dayColors[loc.day]}dd);
+      opacity: ${isBacklog ? '0.6' : '1'};
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.3s ease;
+    `;
+    const dayTag = isBacklog ? '?' : 'D' + loc.day;
+    el.innerHTML = `
+      <span style="height:24px;padding:0 6px;border-radius:12px;background:rgba(0,0,0,0.2);
+        display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;white-space:nowrap;">${dayTag}</span>
+      <span style="font-weight:600;font-size:11px;letter-spacing:0.2px;">${loc.name}</span>
+    `;
+
+    el.addEventListener('mouseenter', () => {
+      el.style.transform = 'scale(1.08)';
+      el.style.boxShadow = '0 6px 20px rgba(45, 31, 20, 0.35)';
+    });
+    el.addEventListener('mouseleave', () => {
+      el.style.transform = 'scale(1)';
+      el.style.boxShadow = '0 3px 12px rgba(45, 31, 20, 0.25)';
+    });
+
+    const marker = new google.maps.marker.AdvancedMarkerElement({
+      map,
+      position: pos,
+      content: el,
+      title: loc.name,
+      zIndex: isBacklog ? 1 : 10,
+    });
+
+    marker.addListener('click', () => {
+      openPanel(loc);
+    });
+
+    const dayKey = String(loc.day);
+    if (!dayMarkers[dayKey]) dayMarkers[dayKey] = [];
+    dayMarkers[dayKey].push({ marker, el, loc, isBacklog });
+  });
+
+  function highlightDay(day) {
+    activeFilterDay = day;
+    // Update markers
+    Object.keys(dayMarkers).forEach(d => {
+      const isActive = (day === null || day === 'all' || d === String(day));
+      dayMarkers[d].forEach(({ marker, el, isBacklog }) => {
+        if (isActive) {
+          el.style.opacity = isBacklog ? '0.6' : '1';
+          marker.zIndex = 100;
+        } else {
+          el.style.opacity = '0.2';
+          marker.zIndex = 1;
+        }
+      });
+    });
+    // Update routes
+    Object.keys(dayRoutes).forEach(d => {
+      const isActive = (day === null || day === 'all' || d === String(day));
+      dayRoutes[d].forEach(line => {
+        const currentOpacity = line._baseOpacity || 0.7;
+        if (line._isHoverLine) {
+          // hover detection lines stay invisible
+        } else if (line._isArrow) {
+          // arrow lines keep icons visible/hidden
+          line.setOptions({ visible: isActive });
+        } else {
+          line.setOptions({ strokeOpacity: isActive ? currentOpacity : 0.1 });
+        }
+      });
+    });
+  }
+
+  // Decode Google encoded polyline string to array of LatLng
+  function decodePolyline(encoded) {
+    const points = [];
+    let index = 0, lat = 0, lng = 0;
+    while (index < encoded.length) {
+      let b, shift = 0, result = 0;
+      do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+      shift = 0; result = 0;
+      do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+      points.push({ lat: lat / 1e5, lng: lng / 1e5 });
+    }
+    return points;
+  }
+
+  // Draw driving routes per day using Routes API
+  const API_KEY = 'AIzaSyBAWofxxUItkC0bCuF2fkrTfIRApELG230';
+
+  async function drawDrivingRoute(day, locs) {
+    const color = dayColors[day];
+    const toWaypoint = (l) => ({ location: { latLng: { latitude: l.lat, longitude: l.lng } } });
+
+    const body = {
+      origin: toWaypoint(locs[0]),
+      destination: toWaypoint(locs[locs.length - 1]),
+      travelMode: 'DRIVE',
+    };
+    if (locs.length > 2) {
+      body.intermediates = locs.slice(1, -1).map(toWaypoint);
+    }
+
+    try {
+      const res = await fetch(`https://routes.googleapis.com/directions/v2:computeRoutes?key=${API_KEY}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-FieldMask': 'routes.polyline.encodedPolyline,routes.legs.polyline.encodedPolyline,routes.legs.distanceMeters,routes.legs.duration',
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (data.routes && data.routes[0]) {
+        if (!dayRoutes[day]) dayRoutes[day] = [];
+
+        // Draw full route polyline
+        const fullPath = decodePolyline(data.routes[0].polyline.encodedPolyline);
+        const routeLine = new google.maps.Polyline({
+          path: fullPath,
+          strokeColor: color,
+          strokeOpacity: 0.7,
+          strokeWeight: 4,
+          map
+        });
+        routeLine._baseOpacity = 0.7;
+        dayRoutes[day].push(routeLine);
+
+        // Tooltip element for route hover
+        const tooltip = document.createElement('div');
+        tooltip.className = 'route-tooltip';
+        tooltip.style.display = 'none';
+        document.body.appendChild(tooltip);
+
+        // Add arrow icons per leg with hover info
+        const arrowSymbol = {
+          path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+          scale: 3.5,
+          strokeColor: color,
+          fillColor: color,
+          fillOpacity: 0.9,
+          strokeWeight: 1,
+        };
+        data.routes[0].legs.forEach((leg, legIdx) => {
+          const legPath = decodePolyline(leg.polyline.encodedPolyline);
+          const km = (leg.distanceMeters / 1000).toFixed(1);
+          const totalMin = Math.round(parseInt(leg.duration) / 60);
+          const hrs = Math.floor(totalMin / 60);
+          const mins = totalMin % 60;
+          const timeStr = hrs > 0 ? `${hrs}h ${mins} min` : `${mins} min`;
+          const fromName = locs[legIdx].name;
+          const toName = locs[legIdx + 1].name;
+
+          // Visible leg line for hover detection
+          const legLine = new google.maps.Polyline({
+            path: legPath,
+            strokeColor: color,
+            strokeOpacity: 0,
+            strokeWeight: 16,
+            map
+          });
+          legLine._isHoverLine = true;
+          dayRoutes[day].push(legLine);
+
+          // Arrow overlay
+          const arrowLine = new google.maps.Polyline({
+            path: legPath,
+            strokeOpacity: 0,
+            icons: [{ icon: arrowSymbol, offset: '50%' }],
+            map
+          });
+          arrowLine._isArrow = true;
+          dayRoutes[day].push(arrowLine);
+
+          legLine.addListener('mouseover', (e) => {
+            tooltip.innerHTML = `<strong>${fromName}</strong> → <strong>${toName}</strong><br>${km} km · ${timeStr}`;
+            tooltip.style.display = 'block';
+            legLine.setOptions({ strokeOpacity: 0.3 });
+          });
+          legLine.addListener('mousemove', (e) => {
+            const point = e.domEvent;
+            tooltip.style.left = (point.clientX + 14) + 'px';
+            tooltip.style.top = (point.clientY + 14) + 'px';
+          });
+          legLine.addListener('mouseout', () => {
+            tooltip.style.display = 'none';
+            legLine.setOptions({ strokeOpacity: 0 });
+          });
+        });
+      } else {
+        throw new Error('No routes returned');
+      }
+    } catch (e) {
+      if (!dayRoutes[day]) dayRoutes[day] = [];
+      // Fallback to straight dashed line
+      const path = locs.map(l => ({ lat: l.lat, lng: l.lng }));
+      const lineSymbol = { path: 'M 0,-1 0,1', strokeOpacity: 1, scale: 2 };
+      const fallback = new google.maps.Polyline({
+        path,
+        strokeOpacity: 0,
+        icons: [{ icon: lineSymbol, offset: '0', repeat: '12px' }],
+        strokeColor: color,
+        map
+      });
+      fallback._isArrow = true;
+      dayRoutes[day].push(fallback);
+    }
+  }
+
+  // Stagger requests to avoid rate limits
+  const days = Object.keys(dayGroups);
+  days.forEach((day, idx) => {
+    const locs = dayGroups[day];
+    if (locs.length > 1) {
+      // Day 6 includes Rottnest Island (ferry) — use dashed line
+      if (day == 6) {
+        if (!dayRoutes[day]) dayRoutes[day] = [];
+        const path = locs.map(l => ({ lat: l.lat, lng: l.lng }));
+        const lineSymbol = { path: 'M 0,-1 0,1', strokeOpacity: 1, scale: 2 };
+        const ferryLine = new google.maps.Polyline({
+          path,
+          strokeOpacity: 0,
+          icons: [{ icon: lineSymbol, offset: '0', repeat: '12px' }],
+          strokeColor: dayColors[day],
+          map
+        });
+        ferryLine._isArrow = true;
+        dayRoutes[day].push(ferryLine);
+        return;
+      }
+      setTimeout(() => drawDrivingRoute(day, locs), idx * 300);
+    }
+  });
+
+  // Legend click to zoom
+  document.querySelectorAll('.legend-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const day = item.dataset.day;
+      document.querySelectorAll('.legend-item').forEach(el => el.classList.remove('active'));
+      item.classList.add('active');
+
+      if (day === 'all') {
+        map.fitBounds(bounds, 60);
+        item.style.background = 'rgba(45, 31, 20, 0.06)';
+        highlightDay(null);
+        return;
+      }
+
+      const locs = dayGroups[day];
+      const dayBounds = new google.maps.LatLngBounds();
+      locs.forEach(l => dayBounds.extend({ lat: l.lat, lng: l.lng }));
+      map.fitBounds(dayBounds, 80);
+
+      // Active styling with day color
+      item.style.background = dayColors[day] + '18';
+      item.style.borderBottomColor = dayColors[day];
+
+      // Highlight selected day, dim others
+      highlightDay(day);
+    });
+  });
+
+  // Reset active styles on legend items when deactivated
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach(m => {
+      if (m.type === 'attributes' && m.attributeName === 'class') {
+        const el = m.target;
+        if (!el.classList.contains('active')) {
+          el.style.background = '';
+          el.style.borderBottomColor = 'transparent';
+        }
+      }
+    });
+  });
+  document.querySelectorAll('.legend-item').forEach(item => {
+    observer.observe(item, { attributes: true });
+  });
+
+  // Close panel on map click
+  map.addListener('click', () => panel.classList.remove('open'));
+
+  // Fit all markers
+  map.fitBounds(bounds, 60);
+  window._map = map;
+}
+</script>
+<script async
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBAWofxxUItkC0bCuF2fkrTfIRApELG230&callback=initMap&libraries=marker&v=weekly">
+</script>
+</body>
+</html>
